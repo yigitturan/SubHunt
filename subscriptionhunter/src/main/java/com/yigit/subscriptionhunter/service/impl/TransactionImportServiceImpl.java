@@ -13,8 +13,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.yigit.subscriptionhunter.dto.TransactionRecordResponseDto;
+
 import com.yigit.subscriptionhunter.csv.CsvColumnType;
 import com.yigit.subscriptionhunter.csv.CsvHeaderResolver;
+
+import com.yigit.subscriptionhunter.exception.CsvFormatException;
 
 @Service
 public class TransactionImportServiceImpl implements ITransactionImportService {
@@ -30,10 +34,10 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
     //Kullanıcının yüklediği CSV dosyasını al → satır satır oku →
     // her satırı TransactionRecord nesnesine çevir → database’e kaydet → kaydedilenleri liste olarak geri döndür.
     @Override
-    public List<TransactionRecord> importCsv(MultipartFile file) {
+    public List<TransactionRecordResponseDto> importCsv(MultipartFile file) {
 
         //Burada boş bir liste oluşturuyoruz. - cvs icinden birden fazla islem olabilir (netflix,spotify..)
-        List<TransactionRecord> savedTransactions = new ArrayList<>();
+        List<TransactionRecordResponseDto> savedTransactions = new ArrayList<>();
 
         try {
             //cvs dosyasini oku
@@ -62,27 +66,22 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
                 String amountRaw   = resolver.value(values, CsvColumnType.AMOUNT);
 
                 if (dateRaw.isBlank()) {
-                    throw new RuntimeException("CSV format hatasi. Satir: " + lineNumber + " Islem tarihi bos olamaz.");
+                    throw new CsvFormatException("CSV format hatasi. Satir: " + lineNumber + " Islem tarihi bos olamaz.");
                 }
                 if (merchantRaw.isBlank()) {
-                    throw new RuntimeException("CSV format hatasi. Satir: " + lineNumber + " Merchant name bos olamaz.");
+                    throw new CsvFormatException("CSV format hatasi. Satir: " + lineNumber + " Merchant name bos olamaz.");
                 }
                 if (amountRaw.isBlank()) {
-                    throw new RuntimeException("CSV format hatasi. Satir: " + lineNumber + " Tutar bos olamaz.");
+                    throw new CsvFormatException("CSV format hatasi. Satir: " + lineNumber + " Tutar bos olamaz.");
                 }
-
-
-
-
 
                 LocalDate transactionDate;
 
                 try {
                     transactionDate = LocalDate.parse(dateRaw);
                 } catch (Exception e) {
-                    throw new RuntimeException("CSV format hatasi. Satir: " + lineNumber + " Tarih formati hatali. Beklenen format: yyyy-MM-dd");
+                    throw new CsvFormatException("CSV format hatasi. Satir: " + lineNumber + " Tarih formati hatali. Beklenen format: yyyy-MM-dd");
                 }
-
                 String merchantName = merchantRaw;
 
                 //csv den gelen tutar string gelir ama entityde bigdecimal , ceviri yapiyoruz
@@ -91,7 +90,7 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
                 try {
                     amount = new BigDecimal(amountRaw);
                 } catch (Exception e) {
-                    throw new RuntimeException("CSV format hatasi. Satir: " + lineNumber + " Tutar formati hatali.");
+                    throw new CsvFormatException("CSV format hatasi. Satir: " + lineNumber + " Tutar formati hatali.");
                 }
 
                 // dorduncu kolonu aciklama olarak aliyoruz
@@ -107,12 +106,25 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
                 // az once olusturulan nesne simdi dbye kaydediliyor , save ile
                 TransactionRecord savedTransaction =
                         transactionRecordRepository.save(transactionRecord);
-                // db ye kaydedilen transaction i listeye ekliyoruz
-                savedTransactions.add(savedTransaction);
+                //
+
+                TransactionRecordResponseDto responseDto = new TransactionRecordResponseDto(
+                        savedTransaction.getId(),
+                        savedTransaction.getTransactionDate(),
+                        savedTransaction.getMerchantName(),
+                        savedTransaction.getAmount(),
+                        savedTransaction.getDescription()
+                );
+                savedTransactions.add(responseDto);
             }
             // eger yukaridaki islemlerden biri eksik ise hata at
+        } catch (CsvFormatException e) {
+            // Bizim attigimiz format hatasi: oldugu gibi yukari frlat, handler hallediyor.
+            throw e;
         } catch (Exception e) {
-            throw new RuntimeException("CSV dosyasi okunurken hata olustu: " + e.getMessage());
+            // Beklenmedik bir sey (dosya okunamadi, IOException vs). Yine CsvFormatException'a sar
+            // cunku kullanici acisindan hala "import basarisiz oldu" durumu, ve mesaji kontrollu tutalim.
+            throw new CsvFormatException("CSV dosyasi okunurken hata olustu: " + e.getMessage());
         }
         // methodun sonunda kaydedilen butun transaction kayitlarini donduruyoruz
         return savedTransactions;

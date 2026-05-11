@@ -2,7 +2,6 @@ package com.yigit.subscriptionhunter.controller;
 
 import com.yigit.subscriptionhunter.dto.TransactionRecordRequestDto;
 import com.yigit.subscriptionhunter.dto.TransactionRecordResponseDto;
-import com.yigit.subscriptionhunter.entity.TransactionRecord;
 import com.yigit.subscriptionhunter.service.ITransactionImportService;
 import com.yigit.subscriptionhunter.service.ITransactionRecordService;
 import jakarta.validation.Valid;
@@ -49,7 +48,7 @@ public class TransactionRecordController {
 
     //csv den okunan ve db ye kaydedilen transaction kayitlarinin listesini response olarak geri vericek
     @PostMapping("/upload/csv") //bu method post istegi yakalayacak
-    public List<TransactionRecord> uploadCsv(@RequestParam("file") MultipartFile file) {
+    public List<TransactionRecordResponseDto> uploadCsv(@RequestParam("file") MultipartFile file) {
         return transactionImportService.importCsv(file);
     }
 

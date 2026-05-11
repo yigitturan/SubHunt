@@ -1,5 +1,6 @@
 package com.yigit.subscriptionhunter.csv;
 
+import com.yigit.subscriptionhunter.exception.CsvFormatException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -80,9 +81,8 @@ class CsvHeaderResolverTest {
         // Arrange — amount yok
         String header = "date,merchant";
 
-        // Act + Assert
-        RuntimeException ex = assertThrows(
-                RuntimeException.class,
+        CsvFormatException ex = assertThrows(
+                CsvFormatException.class,
                 () -> new CsvHeaderResolver(header)
         );
         assertTrue(ex.getMessage().contains("tutar"));

@@ -27,6 +27,17 @@ public class TransactionRecord {
 
     private String description;
 
+    private Long userId;
+
+    private String currency = "TRY";
+
+    @Enumerated(EnumType.STRING) // 0 1 gibi sayilar yerine db ye string yaziyoruz daha guvenli
+    private TransactionType transactionType = TransactionType.DEBIT;
+
+    private Long importId;
+
+
+
     public TransactionRecord() {
     }
 
@@ -73,6 +84,41 @@ public class TransactionRecord {
     public void setDescription(String description) {
         this.description = description;
     }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+
+    public TransactionType getTransactionType() {
+        return transactionType;
+    }
+
+    public void setTransactionType(TransactionType transactionType) {
+        this.transactionType = transactionType;
+    }
+
+    public Long getImportId() {
+        return importId;
+    }
+
+    public void setImportId(Long importId) {
+        this.importId = importId;
+    }
+
+
+
 
 }
 

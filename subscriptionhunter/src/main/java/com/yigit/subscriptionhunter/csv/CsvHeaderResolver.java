@@ -2,6 +2,7 @@ package com.yigit.subscriptionhunter.csv;
 
 import java.util.EnumMap;
 import java.util.Map;
+import com.yigit.subscriptionhunter.exception.CsvFormatException;
 
 //Sınıf final — kimse miras almasın, basit kalsın. İçindeki tek state,
 // "Hangi kolon tipi hangi index'te?" haritası. Anahtar bir CsvColumnType (DATE, MERCHANT...),
@@ -14,7 +15,7 @@ public final class CsvHeaderResolver {
     // ilk satir ile analiz ve hata kontrolu
     public CsvHeaderResolver(String headerLine) {
         if (headerLine == null || headerLine.isBlank()) {
-            throw new RuntimeException("CSV header satiri bos olamaz");
+            throw new CsvFormatException("CSV header satiri bos olamaz");
         }
         // header i virguller kirip gecici harita oluturuyoruz
         String[] headers = headerLine.split(",");
@@ -44,7 +45,7 @@ public final class CsvHeaderResolver {
     // "tarih (date/transactionDate)" demek daha anlaşılır.
     private void requireColumn(Map<CsvColumnType, Integer> map, CsvColumnType type, String label) {
         if (!map.containsKey(type)) {
-            throw new RuntimeException("CSV format hatasi. Zorunlu kolon bulunamadi: " + label);
+            throw new CsvFormatException("CSV format hatasi. Zorunlu kolon bulunamadi: " + label);
         }
     }
     //Opsiyonel kolonların var olup olmadığını sormak için.

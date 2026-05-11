@@ -1,8 +1,11 @@
 package com.yigit.subscriptionhunter.controller;
 
+import com.yigit.subscriptionhunter.dto.TransactionRecordRequestDto;
+import com.yigit.subscriptionhunter.dto.TransactionRecordResponseDto;
 import com.yigit.subscriptionhunter.entity.TransactionRecord;
 import com.yigit.subscriptionhunter.service.ITransactionImportService;
 import com.yigit.subscriptionhunter.service.ITransactionRecordService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -32,15 +35,14 @@ public class TransactionRecordController {
 
     // HTTP post request yakalar
     @PostMapping
-    public TransactionRecord saveTransaction(@RequestBody TransactionRecord transactionRecord) {
-
-        return transactionRecordService.saveTransaction(transactionRecord);
+    public TransactionRecordResponseDto saveTransaction(@Valid @RequestBody TransactionRecordRequestDto transactionRecordDto) {
+        return transactionRecordService.saveTransaction(transactionRecordDto);
     }
 
     // !! gelen jsonu java objesine cevirir
     // Gelen Jsonu { ..amount:59.90...} spring otomatik TransactionRecord objesine donusturur
     @GetMapping
-    public List<TransactionRecord> getAllTransactions() {
+    public List<TransactionRecordResponseDto> getAllTransactions() {
 
         return transactionRecordService.getAllTransactions();
     }

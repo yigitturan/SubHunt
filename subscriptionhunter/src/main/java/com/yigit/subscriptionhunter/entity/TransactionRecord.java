@@ -2,6 +2,7 @@ package com.yigit.subscriptionhunter.entity;
 
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -16,8 +17,10 @@ public class TransactionRecord {
     @GeneratedValue(strategy = GenerationType.IDENTITY) // id yi biz elle veremeyiz otomatik uretir +1
     private Long id;
 
+    @NotNull(message = "Islem tarihi bos olamaz")
     private LocalDate transactionDate;
 
+    @NotBlank(message = "Merchant name bos olamaz")
     private String merchantName;
 
     private BigDecimal amount;

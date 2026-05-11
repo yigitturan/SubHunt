@@ -13,6 +13,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.yigit.subscriptionhunter.csv.CsvColumnType;
+import com.yigit.subscriptionhunter.csv.CsvHeaderResolver;
+
 @Service
 public class TransactionImportServiceImpl implements ITransactionImportService {
 
@@ -39,26 +42,60 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
             );
 
             String line; // okunan her satiri gecici olarak tutan degisken
-            boolean isFirstLine = true; // ilk satir genelde baslik satiridir csv icin - atla
+            CsvHeaderResolver resolver = null;
+            int lineNumber = 1; // cvs de kacinci satirda oldugumuzu takip etmek
 
             //dosyayi satir satir okuyan dongu
             while ((line = reader.readLine()) != null) {
+                lineNumber++;
 
-                if (isFirstLine) {
-                    isFirstLine = false;
+                if (resolver == null) {                  // YENI — eski isFirstLine bloğunun yerine
+                    resolver = new CsvHeaderResolver(line);
                     continue;
                 }
 
                 // csv satirini virgule gore parcala
                 String[] values = line.split(",");
-                //csv den gelen tarih string ama entityde tarih alanimiz LocalDate , ceviri yapiyoruz
-                LocalDate transactionDate = LocalDate.parse(values[0]);
-                // satirdaki ikinci kolonu aliyoruz odeme yapilan yer
-                String merchantName = values[1];
+
+                String dateRaw     = resolver.value(values, CsvColumnType.DATE);
+                String merchantRaw = resolver.value(values, CsvColumnType.MERCHANT);
+                String amountRaw   = resolver.value(values, CsvColumnType.AMOUNT);
+
+                if (dateRaw.isBlank()) {
+                    throw new RuntimeException("CSV format hatasi. Satir: " + lineNumber + " Islem tarihi bos olamaz.");
+                }
+                if (merchantRaw.isBlank()) {
+                    throw new RuntimeException("CSV format hatasi. Satir: " + lineNumber + " Merchant name bos olamaz.");
+                }
+                if (amountRaw.isBlank()) {
+                    throw new RuntimeException("CSV format hatasi. Satir: " + lineNumber + " Tutar bos olamaz.");
+                }
+
+
+
+
+
+                LocalDate transactionDate;
+
+                try {
+                    transactionDate = LocalDate.parse(dateRaw);
+                } catch (Exception e) {
+                    throw new RuntimeException("CSV format hatasi. Satir: " + lineNumber + " Tarih formati hatali. Beklenen format: yyyy-MM-dd");
+                }
+
+                String merchantName = merchantRaw;
+
                 //csv den gelen tutar string gelir ama entityde bigdecimal , ceviri yapiyoruz
-                BigDecimal amount = new BigDecimal(values[2]);
+                BigDecimal amount;
+
+                try {
+                    amount = new BigDecimal(amountRaw);
+                } catch (Exception e) {
+                    throw new RuntimeException("CSV format hatasi. Satir: " + lineNumber + " Tutar formati hatali.");
+                }
+
                 // dorduncu kolonu aciklama olarak aliyoruz
-                String description = values[3];
+                String description = resolver.value(values, CsvColumnType.DESCRIPTION);
 
                 //csv satirindan bir java esnesi olusturuyoruz
                 TransactionRecord transactionRecord = new TransactionRecord(

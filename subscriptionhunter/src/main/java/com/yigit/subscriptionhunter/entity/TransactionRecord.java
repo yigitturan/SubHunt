@@ -37,6 +37,8 @@ public class TransactionRecord {
     @NotBlank(message = "Merchant name bos olamaz")
     private String merchantName;
 
+    private String rawMerchantName;
+
     private BigDecimal amount;
 
     private String description;
@@ -58,6 +60,7 @@ public class TransactionRecord {
     public TransactionRecord(LocalDate transactionDate, String merchantName, BigDecimal amount, String description) {
         this.transactionDate = transactionDate;
         this.merchantName = merchantName;
+        this.rawMerchantName = merchantName;
         this.amount = amount;
         this.description = description;
     }
@@ -81,6 +84,14 @@ public class TransactionRecord {
 
     public void setMerchantName(String merchantName) {
         this.merchantName = merchantName;
+    }
+
+    public String getRawMerchantName() {
+        return rawMerchantName;
+    }
+
+    public void setRawMerchantName(String rawMerchantName) {
+        this.rawMerchantName = rawMerchantName;
     }
 
     public BigDecimal getAmount() {

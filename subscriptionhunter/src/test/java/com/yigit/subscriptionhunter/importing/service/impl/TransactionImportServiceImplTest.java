@@ -2,6 +2,7 @@ package com.yigit.subscriptionhunter.importing.service.impl;
 
 import com.yigit.subscriptionhunter.importing.dto.CsvImportResponseDto;
 import com.yigit.subscriptionhunter.entity.TransactionRecord;
+import com.yigit.subscriptionhunter.merchant.service.MerchantNormalizer;
 import com.yigit.subscriptionhunter.repository.ITransactionRecordRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +23,9 @@ class TransactionImportServiceImplTest {
 
     @Mock
     private ITransactionRecordRepository transactionRecordRepository;
+
+    @Mock
+    private MerchantNormalizer merchantNormalizer;
 
     @InjectMocks
     private TransactionImportServiceImpl transactionImportService;
@@ -46,6 +50,8 @@ class TransactionImportServiceImplTest {
                 any(),
                 any()
         )).thenReturn(false);
+
+        when(merchantNormalizer.normalize(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         when(transactionRecordRepository.save(any(TransactionRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -82,6 +88,8 @@ class TransactionImportServiceImplTest {
                 any()
         )).thenReturn(true);
 
+        when(merchantNormalizer.normalize(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
         // Act
         CsvImportResponseDto response = transactionImportService.importCsv(file);
 
@@ -92,5 +100,41 @@ class TransactionImportServiceImplTest {
         assertEquals("Duplicate transaction bulundu.", response.getFailedLines().get(0).getReason());
 
         verify(transactionRecordRepository, never()).save(any(TransactionRecord.class));
+    }
+
+    @Test
+    void importCsv_rawMerchantAdiniSaklarVeNormalizeMerchantAdiniDoner() {
+        // Arrange
+        String csv = "date,merchant,amount,description\n"
+                + "2026-05-13,PAYPAL *NETFLIX,149.99,monthly subscription\n";
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file",
+                "transactions.csv",
+                "text/csv",
+                csv.getBytes()
+        );
+
+        when(merchantNormalizer.normalize("PAYPAL *NETFLIX")).thenReturn("Netflix");
+
+        when(transactionRecordRepository.existsByTransactionDateAndMerchantNameAndAmountAndTransactionType(
+                any(),
+                any(),
+                any(),
+                any()
+        )).thenReturn(false);
+
+        when(transactionRecordRepository.save(any(TransactionRecord.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        CsvImportResponseDto response = transactionImportService.importCsv(file);
+
+        // Assert
+        assertEquals(1, response.getSavedTransactions().size());
+        assertEquals("Netflix", response.getSavedTransactions().get(0).getMerchantName());
+        assertEquals("PAYPAL *NETFLIX", response.getSavedTransactions().get(0).getRawMerchantName());
+
+        verify(transactionRecordRepository, times(1)).save(any(TransactionRecord.class));
     }
 }

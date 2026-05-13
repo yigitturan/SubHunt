@@ -23,6 +23,9 @@ import com.yigit.subscriptionhunter.importing.csv.CsvHeaderResolver;
 
 import com.yigit.subscriptionhunter.exception.CsvFormatException;
 
+import com.yigit.subscriptionhunter.merchant.service.MerchantNormalizer;
+
+
 
 @Service
 public class TransactionImportServiceImpl implements ITransactionImportService {
@@ -30,9 +33,17 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
     // service class i db ye direk sql yazarak gitmiyor, repository uzerinden gidiyor
     private final ITransactionRecordRepository transactionRecordRepository;
 
-    public TransactionImportServiceImpl(ITransactionRecordRepository transactionRecordRepository) {
+    private final MerchantNormalizer merchantNormalizer;
+
+
+    public TransactionImportServiceImpl(
+            ITransactionRecordRepository transactionRecordRepository,
+            MerchantNormalizer merchantNormalizer
+    ) {
         this.transactionRecordRepository = transactionRecordRepository;
+        this.merchantNormalizer = merchantNormalizer;
     }
+
 
 
     //Kullanıcının yüklediği CSV dosyasını al → satır satır oku →
@@ -93,7 +104,10 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
                     failedLines.add(new CsvImportFailedLineDto(lineNumber, "Tarih formati hatali. Beklenen format: yyyy-MM-dd"));
                     continue;
                 }
-                String merchantName = merchantRaw;
+
+                String rawMerchantName = merchantRaw;
+                String merchantName = merchantNormalizer.normalize(rawMerchantName);
+
 
                 //csv den gelen tutar string gelir ama entityde bigdecimal , ceviri yapiyoruz
                 BigDecimal amount;
@@ -115,6 +129,9 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
                         amount,
                         description
                 );
+
+                // Bankadan gelen orijinal merchant adini sakliyoruz.
+                transactionRecord.setRawMerchantName(rawMerchantName);
 
                 boolean duplicateExists = transactionRecordRepository.existsByTransactionDateAndMerchantNameAndAmountAndTransactionType(
                         transactionRecord.getTransactionDate(),
@@ -138,6 +155,7 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
                         savedTransaction.getId(),
                         savedTransaction.getTransactionDate(),
                         savedTransaction.getMerchantName(),
+                        savedTransaction.getRawMerchantName(),
                         savedTransaction.getAmount(),
                         savedTransaction.getDescription(),
                         savedTransaction.getUserId(),

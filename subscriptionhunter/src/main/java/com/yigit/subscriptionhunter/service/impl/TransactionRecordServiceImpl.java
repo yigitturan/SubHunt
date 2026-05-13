@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import com.yigit.subscriptionhunter.dto.TransactionRecordResponseDto;
 import java.util.ArrayList;
 import com.yigit.subscriptionhunter.exception.DuplicateTransactionException;
+import com.yigit.subscriptionhunter.merchant.service.MerchantNormalizer;
 
 
 import java.util.List;
@@ -18,11 +19,16 @@ public class TransactionRecordServiceImpl implements ITransactionRecordService {
     // constructor injection
     // bu degisken sayesinde service database e ulasabiliyor
     private final ITransactionRecordRepository transactionRecordRepository;
+    private final MerchantNormalizer merchantNormalizer;
 
     //spring bu service classini olustururken icine repository yi otomatik verecek
     // buna dependecy injection deniyor
-    public TransactionRecordServiceImpl(ITransactionRecordRepository transactionRecordRepository) {
+    public TransactionRecordServiceImpl(
+            ITransactionRecordRepository transactionRecordRepository,
+            MerchantNormalizer merchantNormalizer
+    ) {
         this.transactionRecordRepository = transactionRecordRepository;
+        this.merchantNormalizer = merchantNormalizer;
     }
 
     // kullanicidan bir islem geldi diyelim, service bunu aliyor ve sunu cagiriyor
@@ -30,12 +36,18 @@ public class TransactionRecordServiceImpl implements ITransactionRecordService {
     @Override
     public TransactionRecordResponseDto saveTransaction(TransactionRecordRequestDto transactionRecordRequestDto) {
 
+        String rawMerchantName = transactionRecordRequestDto.getMerchantName();
+        String merchantName = merchantNormalizer.normalize(rawMerchantName);
+
         TransactionRecord transactionRecord = new TransactionRecord(
                 transactionRecordRequestDto.getTransactionDate(),
-                transactionRecordRequestDto.getMerchantName(),
+                merchantName,
                 transactionRecordRequestDto.getAmount(),
                 transactionRecordRequestDto.getDescription()
         );
+        // Kullanicinin gonderdigi orijinal merchant adini sakliyoruz.
+        transactionRecord.setRawMerchantName(rawMerchantName);
+
         boolean duplicateExists = transactionRecordRepository.existsByTransactionDateAndMerchantNameAndAmountAndTransactionType(
                 transactionRecord.getTransactionDate(),
                 transactionRecord.getMerchantName(),
@@ -54,6 +66,7 @@ public class TransactionRecordServiceImpl implements ITransactionRecordService {
                 savedTransaction.getId(),
                 savedTransaction.getTransactionDate(),
                 savedTransaction.getMerchantName(),
+                savedTransaction.getRawMerchantName(),
                 savedTransaction.getAmount(),
                 savedTransaction.getDescription(),
                 savedTransaction.getUserId(),
@@ -77,6 +90,7 @@ public class TransactionRecordServiceImpl implements ITransactionRecordService {
                     transactionRecord.getId(),
                     transactionRecord.getTransactionDate(),
                     transactionRecord.getMerchantName(),
+                    transactionRecord.getRawMerchantName(),
                     transactionRecord.getAmount(),
                     transactionRecord.getDescription(),
                     transactionRecord.getUserId(),

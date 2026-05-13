@@ -10,6 +10,7 @@ public class TransactionRecordResponseDto {
     private Long id;
     private LocalDate transactionDate;
     private String merchantName;
+    private String rawMerchantName;
     private BigDecimal amount;
     private String description;
 
@@ -26,6 +27,7 @@ public class TransactionRecordResponseDto {
             Long id,
             LocalDate transactionDate,
             String merchantName,
+            String rawMerchantName,
             BigDecimal amount,
             String description,
             Long userId,
@@ -36,6 +38,7 @@ public class TransactionRecordResponseDto {
         this.id = id;
         this.transactionDate = transactionDate;
         this.merchantName = merchantName;
+        this.rawMerchantName = rawMerchantName;
         this.amount = amount;
         this.description = description;
         this.userId = userId;
@@ -58,6 +61,10 @@ public class TransactionRecordResponseDto {
         return merchantName;
     }
 
+    public String getRawMerchantName() {
+        return rawMerchantName;
+    }
+
     public BigDecimal getAmount() {
         return amount;
     }
@@ -76,6 +83,10 @@ public class TransactionRecordResponseDto {
 
     public void setMerchantName(String merchantName) {
         this.merchantName = merchantName;
+    }
+
+    public void setRawMerchantName(String rawMerchantName) {
+        this.rawMerchantName = rawMerchantName;
     }
 
     public void setAmount(BigDecimal amount) {

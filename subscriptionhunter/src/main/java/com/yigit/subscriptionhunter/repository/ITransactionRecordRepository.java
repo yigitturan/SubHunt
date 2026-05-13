@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /*
 Bu ne işe yarıyor?
@@ -23,4 +24,6 @@ public interface ITransactionRecordRepository extends JpaRepository<TransactionR
             BigDecimal amount,
             TransactionType transactionType
     );
+
+    List<TransactionRecord> findByTransactionTypeOrderByMerchantNameAscTransactionDateAsc(TransactionType transactionType);
 }

@@ -59,6 +59,19 @@ class CsvHeaderResolverTest {
     }
 
     @Test
+    void bomIleGelenHeaderNormalizeEdilir() {
+        // Arrange
+        String header = "\uFEFFdate,merchant,amount";
+        String[] row = {"2026-05-10", "Netflix", "9.99"};
+
+        // Act
+        CsvHeaderResolver resolver = new CsvHeaderResolver(header);
+
+        // Assert
+        assertEquals("2026-05-10", resolver.value(row, CsvColumnType.DATE));
+    }
+
+    @Test
     void descriptionKolonuYokOlsaBileResolverKurulur() {
         // Arrange
         String header = "date,merchant,amount";

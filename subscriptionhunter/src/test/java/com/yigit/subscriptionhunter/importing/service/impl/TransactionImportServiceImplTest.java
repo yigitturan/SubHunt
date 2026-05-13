@@ -11,6 +11,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
@@ -41,7 +45,7 @@ class TransactionImportServiceImplTest {
                 "file",
                 "transactions.csv",
                 "text/csv",
-                csv.getBytes()
+                csv.getBytes(StandardCharsets.UTF_8)
         );
 
         when(transactionRecordRepository.existsByTransactionDateAndMerchantNameAndAmountAndTransactionType(
@@ -78,7 +82,7 @@ class TransactionImportServiceImplTest {
                 "file",
                 "transactions.csv",
                 "text/csv",
-                csv.getBytes()
+                csv.getBytes(StandardCharsets.UTF_8)
         );
 
         when(transactionRecordRepository.existsByTransactionDateAndMerchantNameAndAmountAndTransactionType(
@@ -112,7 +116,7 @@ class TransactionImportServiceImplTest {
                 "file",
                 "transactions.csv",
                 "text/csv",
-                csv.getBytes()
+                csv.getBytes(StandardCharsets.UTF_8)
         );
 
         when(merchantNormalizer.normalize("PAYPAL *NETFLIX")).thenReturn("Netflix");
@@ -136,5 +140,73 @@ class TransactionImportServiceImplTest {
         assertEquals("PAYPAL *NETFLIX", response.getSavedTransactions().get(0).getRawMerchantName());
 
         verify(transactionRecordRepository, times(1)).save(any(TransactionRecord.class));
+    }
+
+    @Test
+    void importCsv_tirnakIcindeVirgulOlanMerchantAdiniDogruOkur() {
+        // Arrange
+        String csv = "date,merchant,amount,description\n"
+                + "2026-05-13,\"Netflix, Inc.\",149.99,\"monthly subscription\"\n";
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file",
+                "transactions.csv",
+                "text/csv",
+                csv.getBytes(StandardCharsets.UTF_8)
+        );
+
+        when(merchantNormalizer.normalize("Netflix, Inc.")).thenReturn("Netflix");
+
+        when(transactionRecordRepository.existsByTransactionDateAndMerchantNameAndAmountAndTransactionType(
+                any(),
+                any(),
+                any(),
+                any()
+        )).thenReturn(false);
+
+        when(transactionRecordRepository.save(any(TransactionRecord.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        CsvImportResponseDto response = transactionImportService.importCsv(file);
+
+        // Assert
+        assertEquals(1, response.getSavedTransactions().size());
+        assertEquals("Netflix", response.getSavedTransactions().get(0).getMerchantName());
+        assertEquals("Netflix, Inc.", response.getSavedTransactions().get(0).getRawMerchantName());
+    }
+
+    @Test
+    void importCsv_bomTarihVeVirgulluTutarFormatlariniDestekler() {
+        // Arrange
+        String csv = "\uFEFFdate,merchant,amount,description\n"
+                + "13/05/2026,Spotify,\"₺149,99\",music\n";
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file",
+                "transactions.csv",
+                "text/csv",
+                csv.getBytes(StandardCharsets.UTF_8)
+        );
+
+        when(merchantNormalizer.normalize("Spotify")).thenReturn("Spotify");
+
+        when(transactionRecordRepository.existsByTransactionDateAndMerchantNameAndAmountAndTransactionType(
+                any(),
+                any(),
+                any(),
+                any()
+        )).thenReturn(false);
+
+        when(transactionRecordRepository.save(any(TransactionRecord.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        CsvImportResponseDto response = transactionImportService.importCsv(file);
+
+        // Assert
+        assertEquals(1, response.getSavedTransactions().size());
+        assertEquals(LocalDate.of(2026, 5, 13), response.getSavedTransactions().get(0).getTransactionDate());
+        assertEquals(new BigDecimal("149.99"), response.getSavedTransactions().get(0).getAmount());
     }
 }

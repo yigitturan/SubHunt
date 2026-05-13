@@ -14,11 +14,14 @@ public final class CsvHeaderResolver {
 
     // ilk satir ile analiz ve hata kontrolu
     public CsvHeaderResolver(String headerLine) {
-        if (headerLine == null || headerLine.isBlank()) {
+        this(splitHeaderLine(headerLine));
+    }
+
+    public CsvHeaderResolver(String[] headers) {
+        if (headers == null || headers.length == 0) {
             throw new CsvFormatException("CSV header satiri bos olamaz");
         }
-        // header i virguller kirip gecici harita oluturuyoruz
-        String[] headers = headerLine.split(",");
+
         Map<CsvColumnType, Integer> map = new EnumMap<>(CsvColumnType.class);
         //İşin kalbi burası. Çift döngü:
         //
@@ -38,6 +41,14 @@ public final class CsvHeaderResolver {
         requireColumn(map, CsvColumnType.MERCHANT, "merchant (merchantName/merchant)");
         requireColumn(map, CsvColumnType.AMOUNT,   "tutar (amount)");
         this.indexByType = map;
+    }
+
+    private static String[] splitHeaderLine(String headerLine) {
+        if (headerLine == null || headerLine.isBlank()) {
+            throw new CsvFormatException("CSV header satiri bos olamaz");
+        }
+
+        return headerLine.split(",");
     }
     //Zorunluluk kontrolünü ufak bir private helper'a almak,
     //üç kontrolün copy-paste olmasını engelliyor.

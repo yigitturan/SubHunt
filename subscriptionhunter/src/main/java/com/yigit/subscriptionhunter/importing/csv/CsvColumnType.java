@@ -28,6 +28,6 @@ public enum CsvColumnType {
     // sonra boşluk, alt çizgi ve tire karakterlerini sil. Böylece şu üçü de aynı şeye dönüşür:
     public static String normalize(String header) {
         if (header == null) return "";
-        return header.trim().toLowerCase().replaceAll("[\\s_\\-]", "");
+        return header.replace("\uFEFF", "").trim().toLowerCase().replaceAll("[\\s_\\-]", "");
     }
 }

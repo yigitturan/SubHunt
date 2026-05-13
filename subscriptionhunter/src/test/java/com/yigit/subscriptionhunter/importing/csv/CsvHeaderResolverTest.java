@@ -1,4 +1,4 @@
-package com.yigit.subscriptionhunter.csv;
+package com.yigit.subscriptionhunter.importing.csv;
 
 import com.yigit.subscriptionhunter.exception.CsvFormatException;
 import org.junit.jupiter.api.Test;

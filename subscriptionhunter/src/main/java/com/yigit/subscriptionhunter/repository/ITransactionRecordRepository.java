@@ -1,7 +1,11 @@
 package com.yigit.subscriptionhunter.repository;
 
 import com.yigit.subscriptionhunter.entity.TransactionRecord;
+import com.yigit.subscriptionhunter.entity.TransactionType;
 import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
 /*
 Bu ne işe yarıyor?
@@ -13,4 +17,10 @@ deleteById()
 Yani biz SQL yazmadan TransactionRecord kayıtlarını database’e kaydedebileceğiz.
  */
 public interface ITransactionRecordRepository extends JpaRepository<TransactionRecord, Long> {
+    boolean existsByTransactionDateAndMerchantNameAndAmountAndTransactionType(
+            LocalDate transactionDate,
+            String merchantName,
+            BigDecimal amount,
+            TransactionType transactionType
+    );
 }

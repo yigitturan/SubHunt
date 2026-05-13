@@ -7,6 +7,8 @@ import com.yigit.subscriptionhunter.service.ITransactionRecordService;
 import org.springframework.stereotype.Service;
 import com.yigit.subscriptionhunter.dto.TransactionRecordResponseDto;
 import java.util.ArrayList;
+import com.yigit.subscriptionhunter.exception.DuplicateTransactionException;
+
 
 import java.util.List;
 
@@ -34,6 +36,17 @@ public class TransactionRecordServiceImpl implements ITransactionRecordService {
                 transactionRecordRequestDto.getAmount(),
                 transactionRecordRequestDto.getDescription()
         );
+        boolean duplicateExists = transactionRecordRepository.existsByTransactionDateAndMerchantNameAndAmountAndTransactionType(
+                transactionRecord.getTransactionDate(),
+                transactionRecord.getMerchantName(),
+                transactionRecord.getAmount(),
+                transactionRecord.getTransactionType()
+        );
+
+        if (duplicateExists) {
+            throw new DuplicateTransactionException("Bu transaction zaten kayitli.");
+        }
+
 
         TransactionRecord savedTransaction = transactionRecordRepository.save(transactionRecord);
 
@@ -42,7 +55,11 @@ public class TransactionRecordServiceImpl implements ITransactionRecordService {
                 savedTransaction.getTransactionDate(),
                 savedTransaction.getMerchantName(),
                 savedTransaction.getAmount(),
-                savedTransaction.getDescription()
+                savedTransaction.getDescription(),
+                savedTransaction.getUserId(),
+                savedTransaction.getCurrency(),
+                savedTransaction.getTransactionType(),
+                savedTransaction.getImportId()
         );
     }
 
@@ -61,7 +78,12 @@ public class TransactionRecordServiceImpl implements ITransactionRecordService {
                     transactionRecord.getTransactionDate(),
                     transactionRecord.getMerchantName(),
                     transactionRecord.getAmount(),
-                    transactionRecord.getDescription()
+                    transactionRecord.getDescription(),
+                    transactionRecord.getUserId(),
+                    transactionRecord.getCurrency(),
+                    transactionRecord.getTransactionType(),
+                    transactionRecord.getImportId()
+
             );
 
             responseDtos.add(responseDto);

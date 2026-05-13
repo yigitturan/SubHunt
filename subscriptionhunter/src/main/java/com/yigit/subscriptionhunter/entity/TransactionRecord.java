@@ -9,7 +9,21 @@ import java.time.LocalDate;
 
 
 @Entity // database de tablo olustur
-@Table(name = "transaction_records") //tablo ismi bu olsun
+@Table(
+        name = "transaction_records",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_transaction_record_natural_key",
+                        columnNames = {
+                                "transaction_date",
+                                "merchant_name",
+                                "amount",
+                                "transaction_type"
+                        }
+                )
+        }
+)
+
 public class TransactionRecord {
 
 

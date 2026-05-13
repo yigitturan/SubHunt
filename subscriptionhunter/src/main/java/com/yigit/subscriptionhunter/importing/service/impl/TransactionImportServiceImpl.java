@@ -2,13 +2,18 @@ package com.yigit.subscriptionhunter.importing.service.impl;
 
 import com.yigit.subscriptionhunter.dto.TransactionRecordResponseDto;
 import com.yigit.subscriptionhunter.entity.TransactionRecord;
+import com.yigit.subscriptionhunter.entity.TransactionType;
 import com.yigit.subscriptionhunter.exception.CsvFormatException;
 import com.yigit.subscriptionhunter.importing.csv.CsvColumnType;
 import com.yigit.subscriptionhunter.importing.csv.CsvHeaderResolver;
 import com.yigit.subscriptionhunter.importing.dto.CsvImportFailedLineDto;
 import com.yigit.subscriptionhunter.importing.dto.CsvImportResponseDto;
+import com.yigit.subscriptionhunter.importing.entity.ImportBatch;
+import com.yigit.subscriptionhunter.importing.parser.CurrencyParser;
 import com.yigit.subscriptionhunter.importing.parser.FlexibleDateParser;
 import com.yigit.subscriptionhunter.importing.parser.MoneyAmountParser;
+import com.yigit.subscriptionhunter.importing.parser.TransactionTypeParser;
+import com.yigit.subscriptionhunter.importing.repository.IImportBatchRepository;
 import com.yigit.subscriptionhunter.importing.service.ITransactionImportService;
 import com.yigit.subscriptionhunter.merchant.service.MerchantNormalizer;
 import com.yigit.subscriptionhunter.repository.ITransactionRecordRepository;
@@ -31,15 +36,20 @@ import java.util.List;
 public class TransactionImportServiceImpl implements ITransactionImportService {
 
     private final ITransactionRecordRepository transactionRecordRepository;
+    private final IImportBatchRepository importBatchRepository;
     private final MerchantNormalizer merchantNormalizer;
     private final FlexibleDateParser flexibleDateParser = new FlexibleDateParser();
     private final MoneyAmountParser moneyAmountParser = new MoneyAmountParser();
+    private final CurrencyParser currencyParser = new CurrencyParser();
+    private final TransactionTypeParser transactionTypeParser = new TransactionTypeParser();
 
     public TransactionImportServiceImpl(
             ITransactionRecordRepository transactionRecordRepository,
+            IImportBatchRepository importBatchRepository,
             MerchantNormalizer merchantNormalizer
     ) {
         this.transactionRecordRepository = transactionRecordRepository;
+        this.importBatchRepository = importBatchRepository;
         this.merchantNormalizer = merchantNormalizer;
     }
 
@@ -47,6 +57,7 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
     public CsvImportResponseDto importCsv(MultipartFile file) {
         List<TransactionRecordResponseDto> savedTransactions = new ArrayList<>();
         List<CsvImportFailedLineDto> failedLines = new ArrayList<>();
+        ImportBatch importBatch = importBatchRepository.save(new ImportBatch(file.getOriginalFilename()));
 
         try (
                 Reader reader = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8);
@@ -72,6 +83,8 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
                 String dateRaw = resolver.value(values, CsvColumnType.DATE);
                 String merchantRaw = resolver.value(values, CsvColumnType.MERCHANT);
                 String amountRaw = resolver.value(values, CsvColumnType.AMOUNT);
+                String currencyRaw = resolver.value(values, CsvColumnType.CURRENCY);
+                String transactionTypeRaw = resolver.value(values, CsvColumnType.TRANSACTION_TYPE);
 
                 if (dateRaw.isBlank()) {
                     failedLines.add(new CsvImportFailedLineDto(lineNumber, "Islem tarihi bos olamaz."));
@@ -107,6 +120,9 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
                     continue;
                 }
 
+                String currency = currencyParser.parse(currencyRaw, amountRaw);
+                TransactionType transactionType = transactionTypeParser.parse(transactionTypeRaw, amountRaw);
+
                 String description = resolver.value(values, CsvColumnType.DESCRIPTION);
 
                 TransactionRecord transactionRecord = new TransactionRecord(
@@ -117,6 +133,10 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
                 );
                 // Bankadan gelen orijinal merchant adini sakliyoruz.
                 transactionRecord.setRawMerchantName(rawMerchantName);
+                transactionRecord.setAmount(amount.abs());
+                transactionRecord.setCurrency(currency);
+                transactionRecord.setTransactionType(transactionType);
+                transactionRecord.setImportId(importBatch.getId());
 
                 boolean duplicateExists = transactionRecordRepository.existsByTransactionDateAndMerchantNameAndAmountAndTransactionType(
                         transactionRecord.getTransactionDate(),
@@ -146,13 +166,17 @@ public class TransactionImportServiceImpl implements ITransactionImportService {
                 );
                 savedTransactions.add(responseDto);
             }
+
+            importBatch.setSavedCount(savedTransactions.size());
+            importBatch.setFailedCount(failedLines.size());
+            importBatchRepository.save(importBatch);
         } catch (CsvFormatException e) {
             throw e;
         } catch (Exception e) {
             throw new CsvFormatException("CSV dosyasi okunurken hata olustu: " + e.getMessage());
         }
 
-        return new CsvImportResponseDto(savedTransactions, failedLines);
+        return new CsvImportResponseDto(importBatch.getId(), savedTransactions, failedLines);
     }
 
     private String[] toArray(CSVRecord csvRecord) {

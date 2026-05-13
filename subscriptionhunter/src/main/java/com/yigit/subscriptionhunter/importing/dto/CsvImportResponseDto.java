@@ -7,6 +7,7 @@ import java.util.List;
 // bu dosya import isleminin genel sonucunu temsil edecek
 public class CsvImportResponseDto {
 
+    private Long importId;
     private List<TransactionRecordResponseDto> savedTransactions;
     private List<CsvImportFailedLineDto> failedLines;
 
@@ -19,6 +20,24 @@ public class CsvImportResponseDto {
     ) {
         this.savedTransactions = savedTransactions;
         this.failedLines = failedLines;
+    }
+
+    public CsvImportResponseDto(
+            Long importId,
+            List<TransactionRecordResponseDto> savedTransactions,
+            List<CsvImportFailedLineDto> failedLines
+    ) {
+        this.importId = importId;
+        this.savedTransactions = savedTransactions;
+        this.failedLines = failedLines;
+    }
+
+    public Long getImportId() {
+        return importId;
+    }
+
+    public void setImportId(Long importId) {
+        this.importId = importId;
     }
 
     public List<TransactionRecordResponseDto> getSavedTransactions() {

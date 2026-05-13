@@ -7,7 +7,9 @@ public enum CsvColumnType {
     DATE(Set.of("transactiondate", "date", "paymentdate", "trxdate")),
     MERCHANT(Set.of("merchantname", "merchant", "payee", "vendor")),
     AMOUNT(Set.of("amount", "value", "total", "tutar")),
-    DESCRIPTION(Set.of("description", "details", "memo", "note", "aciklama"));
+    DESCRIPTION(Set.of("description", "details", "memo", "note", "aciklama")),
+    CURRENCY(Set.of("currency", "ccy", "curr", "parabirimi")),
+    TRANSACTION_TYPE(Set.of("transactiontype", "type", "direction", "debitcredit", "islemtipi", "harekettipi"));
 
     // her enum sabiti yanina bir alias seti tutuyor , constructor aliyor ve fielda yaziyor
     private final Set<String> aliases;
